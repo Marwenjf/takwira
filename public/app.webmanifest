@@ -1,0 +1,10 @@
+{
+  "name":"Takwira – Terrains de foot",
+  "short_name":"Takwira",
+  "start_url":"/",
+  "lang":"fr",
+  "display":"standalone",
+  "background_color":"#ffffff",
+  "theme_color":"#13804b",
+  "icons":[{"src":"/icon.png","sizes":"512x512","type":"image/png"}]
+}
