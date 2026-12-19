@@ -28,6 +28,8 @@ public sealed record Pitch
     public double Lat { get; init; }
     public double Lon { get; init; }
     public int Size { get; init; }
+    public int[]? Formats { get; init; }
+    public static bool IsFormat(int size) => size is 5 or 6 or 7 or 8 or 11;
     public int Price { get; init; }
     public int Opens { get; init; }
     public int Closes { get; init; }
@@ -45,18 +47,20 @@ public sealed record Pitch
     }
 
     public bool ChangedLocationOrFormat(Pitch old) => Area != old.Area || Address != old.Address ||
-        Lat != old.Lat || Lon != old.Lon || Size != old.Size;
+        Lat != old.Lat || Lon != old.Lon || !Formats!.SequenceEqual(old.Formats!);
 
     public Pitch Normalize()
     {
         new Point(Lat, Lon).Validate();
-        Require(Size is 5 or 6 or 7 or 8 or 11, "Format invalide.");
+        var formats = (Formats ?? [Size]).Distinct().Order().ToArray();
+        Require(formats.Length > 0 && formats.All(IsFormat), "Sélectionne au moins un format valide.");
         Require(Price is > 0 and <= 10000, "Tarif invalide.");
         Require(Photo is "sea" or "night" or "sunset", "Illustration invalide.");
         Require(Opens is >= 0 and <= 1380 && Closes <= 1440 && Opens + 60 <= Closes &&
                 Opens % 30 == 0 && Closes % 30 == 0, "Horaires invalides.");
         return this with
         {
+            Formats = formats, Size = formats[0],
             Name = Fields.Text(Name, 60),
             Area = Fields.Text(Area, 60),
             Address = Fields.Text(Address, 180)
