@@ -36,6 +36,7 @@ export class Explore {
   readonly dirty = signal(false);
   query!: Query;
   filter = { ...this.memory.filter };
+  matchSize = 5;
   radius = 10;
   private revision = 0;
 
@@ -88,7 +89,7 @@ export class Explore {
     const result = this.offers().filter(
       (o) =>
         (!this.favorites || o.favorite) &&
-        (!this.filter.size || o.pitch.size === this.filter.size) &&
+        (!this.filter.size || o.pitch.formats.includes(this.filter.size)) &&
         (!this.filter.max || o.total <= this.filter.max),
     );
     return this.filter.price ? result.sort((a, b) => a.total - b.total) : result;
@@ -133,6 +134,7 @@ export class Explore {
   reserve(offer: Offer) {
     this.store.requirePlayer(() => {
       this.store.error.set('');
+      this.matchSize = this.filter.size || offer.pitch.size;
       this.selected.set(offer);
     });
   }
@@ -141,7 +143,7 @@ export class Explore {
     if (this.busy()) return;
     this.busy.set(true);
     await this.store.run(async () => {
-      const booked = await this.api.reserve(offer.pitch.id, this.query.slot, offer.total);
+      const booked = await this.api.reserve(offer.pitch.id, this.query.slot, offer.total, false, this.matchSize);
       this.receipt.set(booked);
       this.offers.update((list) => list.filter((o) => o.pitch.id !== offer.pitch.id));
     });

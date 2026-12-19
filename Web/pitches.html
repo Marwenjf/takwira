@@ -16,7 +16,10 @@
         </div>
         <tk-address [place]="p" />
         <p>
-          {{ p.size }} × {{ p.size }} · {{ p.price }} DT/h · {{ time(p.opens) }} – {{ time(p.closes) }}
+          @for (n of p.formats; track n) {
+            {{ n }}×{{ n }} ·
+          }
+          {{ p.price }} DT/h · {{ time(p.opens) }} – {{ time(p.closes) }}
         </p>
         @if (store.admin()) {
           <p>Propriétaire · {{ p.manager }}</p>
@@ -81,14 +84,16 @@
         /></label>
       </div>
       <button class="link" type="button" (click)="gps()">Utiliser ma position GPS</button>
-      <div class="pair">
-        <label
-          >Format<select name="size" [ngModel]="form.size" (ngModelChange)="form.size = +$event">
-            @for (n of sizes; track n) {
-              <option [value]="n">{{ n }} × {{ n }}</option>
-            }
-          </select></label
-        >
+      <label>Formats acceptés</label>
+      <div class="options" role="group" aria-label="Formats acceptés">
+        @for (n of sizes; track n) {
+          <button type="button" data-action="format" [attr.data-id]="n"
+            [attr.aria-pressed]="form.formats?.includes(n)" (click)="toggleFormat(form, n)">
+            {{ n }}×{{ n }}
+          </button>
+        }
+      </div>
+      <div>
         <label
           >DT / heure<input
             required
@@ -134,7 +139,7 @@
         >Horaires quotidiens. Création et changement du lieu, du nom ou du format soumis à
         validation.</small
       >
-      <button class="primary" [disabled]="busy()">Enregistrer</button>
+      <button class="primary" [disabled]="busy() || !form.formats?.length">Enregistrer</button>
     </form>
   </tk-modal>
 }

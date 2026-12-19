@@ -82,7 +82,7 @@
       <div class="demo">
         <small>Accès démo en un clic</small>
         <div class="actions">
-          @for (r of ['player', 'owner', 'admin']; track r) {
+          @for (r of ['player', 'teammate', 'owner', 'admin']; track r) {
             <button
               data-action="demo"
               [attr.data-id]="r"
@@ -90,7 +90,7 @@
               [disabled]="busy()"
               (click)="submit(r)"
             >
-              {{ r === 'admin' ? 'Administrateur' : r === 'owner' ? 'Propriétaire' : 'Joueur' }}
+              {{ r === 'admin' ? 'Administrateur' : r === 'owner' ? 'Propriétaire' : r === 'teammate' ? 'Nour' : 'Yassine' }}
             </button>
           }
         </div>

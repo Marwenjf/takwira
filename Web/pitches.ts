@@ -36,8 +36,14 @@ export class Pitches {
   edit(pitch?: Pitch) {
     this.store.error.set('');
     this.draft.set(
-      pitch ? { ...pitch } : { size: 5, price: 80, opens: 480, closes: 1380, photo: 'sea' },
+      pitch ? { ...pitch } : { size: 5, formats: [5], price: 80, opens: 480, closes: 1380, photo: 'sea' },
     );
+  }
+
+  toggleFormat(form: Partial<Pitch>, n: number) {
+    const current = form.formats ?? [];
+    form.formats = current.includes(n) ? current.filter((s) => s !== n) : [...current, n];
+    this.draft.set({ ...form });
   }
 
   gps() {

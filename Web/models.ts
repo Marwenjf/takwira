@@ -28,6 +28,7 @@ export interface Pitch extends LocationInfo {
   opens: number;
   closes: number;
   size: number;
+  formats: number[];
   photo: string;
   approved: boolean;
   visible: boolean;
@@ -60,7 +61,29 @@ export interface Booking extends LocationInfo, Receipt {
   start: number;
   end: number;
   canceled: boolean;
+  size: number;
+  needed: number;
+  closed: boolean;
+  teammates: string[];
   player: number | null;
   customer: string | null;
   contact: string | null;
+}
+
+export interface Invitation extends LocationInfo {
+  booking: number;
+  day: string;
+  start: number;
+  end: number;
+  organizer: string;
+  size: number;
+  reason: string;
+  remaining: number;
+  joined: boolean;
+  canceled: boolean;
+  unread: boolean;
+}
+export interface Preferences {
+  enabled: boolean;
+  format: number;
 }

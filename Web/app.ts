@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessionStore } from './session.service';
 import { AccountPanel } from './account';
+import { MatchInbox } from './match-inbox.service';
 import { Icon } from './shared';
 
 @Component({
@@ -10,6 +11,7 @@ import { Icon } from './shared';
   templateUrl: './app.html',
 })
 export class App {
+  readonly inbox = inject(MatchInbox);
   readonly store = inject(SessionStore);
   readonly router = inject(Router);
 

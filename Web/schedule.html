@@ -16,9 +16,33 @@
           <p><tk-icon name="calendar" />{{ date(b.day) }} · {{ time(b.start) }} – {{ time(b.end) }}</p>
           <tk-address [place]="b" />
           @if (b.player) {
+            <small>Match {{ b.size }} × {{ b.size }}</small>
             <strong>{{ b.total }} DT · Réservation n° {{ b.id }}</strong>
             @if (!store.player()) {
               <small>{{ b.customer }} · {{ b.contact }}</small>
+            }
+          }
+          @if (group.future && store.player()) {
+            @if (b.needed) {
+              @let left = b.needed - b.teammates.length;
+              <div class="roster">
+                <div class="row">
+                  <b>{{ !left ? 'Équipe complète' : b.closed ? 'Recherche terminée' : 'Recherche en cours' }}</b>
+                  <span>{{ b.teammates.length }} / {{ b.needed }}</span>
+                </div>
+                <progress [value]="b.teammates.length" [max]="b.needed"></progress>
+                @if (b.teammates.length) { <p>Avec {{ b.teammates.join(', ') }}</p> }
+                @if (left && !b.closed) {
+                  <p>Il manque {{ left }} joueur{{ left > 1 ? 's' : '' }}.</p>
+                }
+              </div>
+              @if (!b.closed) {
+                <button class="link" data-action="stop" (click)="manage(b)">Arrêter la recherche</button>
+              }
+            } @else {
+              <button class="primary" data-action="recruit" [attr.data-id]="b.id" (click)="manage(b)">
+                <tk-icon name="plus" /> Trouver des joueurs
+              </button>
             }
           }
           @if (group.future) {
@@ -51,6 +75,28 @@
     <p>Cette action est définitive.</p>
     <button class="primary" data-action="confirm-cancel" [attr.data-id]="b.id" (click)="cancel(b)">
       Confirmer
+    </button>
+  </tk-modal>
+}
+@if (request(); as b) {
+  <tk-modal [heading]="b.needed ? 'Arrêter la recherche ?' : 'Trouver des joueurs'" (dismiss)="request.set(null)">
+    <h3>{{ b.name }} · {{ b.size }} × {{ b.size }}</h3>
+    <p><tk-icon name="calendar" /> {{ date(b.day) }} · {{ time(b.start) }} – {{ time(b.end) }}</p>
+    @if (!b.needed) {
+      <b>Combien de joueurs te manquent ?</b>
+      <div class="options" [class.six]="options.length === 6" role="group" aria-label="Nombre de places">
+        @for (n of options; track n) {
+          <button data-action="needed" [attr.data-id]="n" [attr.aria-pressed]="needed() === n"
+            (click)="needed.set(n)">{{ n }}</button>
+        }
+      </div>
+      <p>Les joueurs disponibles de ta zone, les habitués du terrain ou du format et tes anciens coéquipiers recevront une invitation avec ton nom.</p>
+      <small>Les inscriptions s’arrêtent dès que l’équipe est complète. Une seule demande par match.</small>
+    } @else {
+      <p>Les joueurs déjà inscrits gardent leur place. Tu ne pourras plus relancer la demande.</p>
+    }
+    <button class="primary" data-action="publish" [disabled]="busy()" (click)="publish(b)">
+      {{ b.needed ? 'Arrêter la recherche' : 'Envoyer la demande' }}
     </button>
   </tk-modal>
 }

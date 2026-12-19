@@ -1,0 +1,72 @@
+<section class="wrap dashboard">
+  <div class="row">
+    <h2>Mes matchs</h2>
+    <button class="outline" data-action="preferences" (click)="settings()">
+      <tk-icon name="filter" /> Alertes
+    </button>
+  </div>
+  @if (inbox.unavailable()) {
+    <button class="soft" (click)="inbox.refresh()">Actualisation impossible · Réessayer</button>
+  }
+  <div class="grid">
+    @for (m of inbox.items(); track m.booking) {
+      <article class="details stack">
+        <div class="row">
+          <span class="match-format"><tk-icon name="pitch" />{{ m.size }} × {{ m.size }}</span>
+          <span class="status" [class.canceled]="m.canceled">
+            {{ m.canceled ? 'Match annulé' : m.joined ? 'Participation confirmée' : reasons[m.reason] }}
+          </span>
+        </div>
+        <h3>{{ m.name }}</h3>
+        <tk-address [place]="m" />
+        <p><tk-icon name="calendar" />{{ date(m.day) }} · {{ time(m.start) }} – {{ time(m.end) }}</p>
+        @if (m.canceled) {
+          <p>Le créneau a été libéré. Tu n’as plus de match prévu à cette heure.</p>
+        } @else if (m.joined) {
+          <p>Tu joues dans l’équipe de {{ m.organizer }}.</p>
+          <button class="outline" data-action="leave" (click)="store.error.set(''); selected.set(m)">Quitter le match</button>
+        } @else {
+          <p>{{ m.organizer }} cherche encore <b>{{ m.remaining }} joueur{{ m.remaining > 1 ? 's' : '' }}</b>.</p>
+          <button class="primary" data-action="join" (click)="store.error.set(''); selected.set(m)">
+            Rejoindre le match <tk-icon name="arrow" />
+          </button>
+        }
+        @if (m.unread) {
+          <button class="link" data-action="read" (click)="read(m)">Marquer comme lu</button>
+        }
+      </article>
+    } @empty {
+      @if (!inbox.unavailable()) {
+        <div class="empty">
+          <tk-icon name="bell" />
+          <h3>Aucune invitation pour le moment</h3>
+          Ajoute tes terrains favoris ou choisis un format dans les alertes.
+        </div>
+      }
+    }
+  </div>
+</section>
+@if (selected(); as m) {
+  <tk-modal [heading]="m.joined ? 'Quitter le match ?' : 'Rejoindre ' + m.organizer + ' ?'" (dismiss)="selected.set(null)">
+    <h3>{{ m.name }} · {{ m.size }} × {{ m.size }}</h3>
+    <p>{{ date(m.day) }} · {{ time(m.start) }} – {{ time(m.end) }}</p>
+    <p>{{ m.joined ? 'Ta place sera libérée.' : 'Ton nom sera visible par l’organisateur. Le prix se règle sur place.' }}</p>
+    <button class="primary" data-action="confirm-join" [disabled]="busy()" (click)="confirm(m)">Confirmer</button>
+  </tk-modal>
+}
+@if (prefs(); as options) {
+  <tk-modal heading="Alertes de match" (dismiss)="prefs.set(null)">
+    <p>Reçois les demandes liées à tes favoris, ta délégation, tes anciens matchs ou tes coéquipiers.</p>
+    <label class="switch"><input type="checkbox" [(ngModel)]="options.enabled" />Recevoir de nouvelles invitations</label>
+    @if (options.enabled) {
+      <label>Format
+        <select [ngModel]="options.format" (ngModelChange)="options.format = +$event">
+          <option value="0">Tous mes formats habituels</option>
+          @for (n of sizes; track n) { <option [value]="n">{{ n }} × {{ n }}</option> }
+        </select>
+      </label>
+      <small>Choisir un format précis limite les invitations à ce format, dans toutes les zones.</small>
+    }
+    <button class="primary" (click)="save(options)">Enregistrer</button>
+  </tk-modal>
+}

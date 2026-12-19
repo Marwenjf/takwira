@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { Account, Booking, Offer, Pitch, Query, Receipt, Session, Slot } from './models';
+import { Account, Booking, Invitation, Preferences, Offer, Pitch, Query, Receipt, Session, Slot } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class Api {
@@ -31,7 +31,16 @@ export class Api {
   toggle = (id: number, key: 'favorite' | 'approval' | 'visibility', on: boolean) =>
     this.send<void>('PUT', 'pitches/' + id + '/' + key, { on });
   bookings = () => this.send<Booking[]>('GET', 'bookings');
-  reserve = (pitchId: number, slot: Slot, total: number, block = false) =>
-    this.send<Receipt>('POST', block ? 'bookings/blocks' : 'bookings', { pitchId, slot, total });
+  reserve = (pitchId: number, slot: Slot, total: number, block = false, size?: number) =>
+    this.send<Receipt>('POST', block ? 'bookings/blocks' : 'bookings', { pitchId, slot, total, size });
   cancel = (id: number) => this.send<void>('DELETE', 'bookings/' + id);
+  invitations = () => this.send<Invitation[]>('GET', 'matches');
+  preferences = () => this.send<Preferences>('GET', 'matches/preferences');
+  configure = (prefs: Preferences) => this.send<void>('PUT', 'matches/preferences', prefs);
+  read = (id: number) => this.send<void>('PUT', 'matches/' + id + '/read');
+  recruit = (id: number, needed: number) =>
+    this.send<number>('POST', 'matches/' + id + '/request', { needed });
+  closeRequest = (id: number) => this.send<void>('DELETE', 'matches/' + id + '/request');
+  participate = (id: number, on: boolean) =>
+    this.send<void>('PUT', 'matches/' + id + '/participation', { on });
 }

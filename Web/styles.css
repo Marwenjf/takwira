@@ -764,3 +764,78 @@ tk-icon {
 form .error {
   color: #aa1930;
 }
+
+/* Invitations et composition de l’équipe */
+.top .bell {
+  position: relative;
+  color: var(--deep);
+  margin-right: 8px;
+}
+.bell.active, .options button:hover {
+  background: var(--pale);
+}
+.bell span {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  background: #642489;
+  color: white;
+  border-radius: 12px;
+  padding: 3px 6px;
+  font-size: 11px;
+  line-height: 13px;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.options.six {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.options button {
+  padding: 0;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.options button[aria-pressed="true"] {
+  color: white;
+  background: var(--green);
+  border-color: var(--green);
+}
+.roster {
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--pale);
+  color: var(--deep);
+}
+.roster p {
+  color: inherit;
+  margin: 5px 0 0;
+}
+.roster progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--green);
+}
+.switch, .match-format {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.switch input {
+  width: 20px;
+  margin: 0;
+  accent-color: var(--green);
+}
+.status.canceled {
+  color: #972137;
+  background: #ffe8eb;
+}
+@media (max-width: 600px) {
+  .top .actions .account { max-width: 28vw; }
+  .options button { font-size: 12px; }
+  .details .status { white-space: normal; text-align: center; }
+  .match-format { flex-shrink: 0; }
+}

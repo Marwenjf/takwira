@@ -15,6 +15,11 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [guard((s) => s.player())], loadComponent: explore },
   { path: 'favoris', canActivate: [guard((s) => s.user()?.role === 'player')], loadComponent: explore },
   {
+    path: 'matchs',
+    canActivate: [guard((s) => s.user()?.role === 'player')],
+    loadComponent: () => import('./matches').then((m) => m.Matches),
+  },
+  {
     path: 'reservations',
     canActivate: [guard((s) => !!s.user())],
     loadComponent: () => import('./schedule').then((m) => m.Schedule),

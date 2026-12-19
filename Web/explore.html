@@ -87,7 +87,11 @@
             <article>
               <div class="photo">
                 <img [src]="'/' + p.photo + '.webp'" alt="" />
-                <span class="badge"><tk-icon name="pitch" />{{ p.size }} × {{ p.size }}</span>
+                <span class="badge"><tk-icon name="pitch" />@if (!filter.size && p.formats.length > 1) {
+                  {{ p.formats.length }} formats
+                } @else {
+                  {{ filter.size || p.size }} × {{ filter.size || p.size }}
+                }</span>
                 <button
                   class="round heart"
                   data-action="favorite"
@@ -192,7 +196,15 @@
       @if (!receipt()) {
         <img class="cover" [src]="'/' + offer.pitch.photo + '.webp'" alt="" />
       }
-      <h3>{{ offer.pitch.name }} · {{ offer.pitch.size }} × {{ offer.pitch.size }}</h3>
+      <h3>{{ offer.pitch.name }} · {{ matchSize }} × {{ matchSize }}</h3>
+      @if (!receipt() && offer.pitch.formats.length > 1) {
+        <div class="options" role="group" aria-label="Format du match">
+          @for (n of offer.pitch.formats; track n) {
+            <button type="button" data-action="format" [attr.data-id]="n"
+              [attr.aria-pressed]="matchSize === n" (click)="matchSize = n">{{ n }}×{{ n }}</button>
+          }
+        </div>
+      }
       <tk-address [place]="offer.pitch" />
       <p><tk-icon name="calendar" />{{ date(slot.day) }}</p>
       <p>
@@ -204,6 +216,7 @@
       </div>
       @if (receipt(); as result) {
         <p>Réservation n° {{ result.id }}</p>
+        <p>Équipe incomplète ? Lance une recherche de joueurs depuis tes réservations.</p>
         <button data-action="nav" data-id="bookings" class="primary" routerLink="/reservations">
           Mes réservations
         </button>

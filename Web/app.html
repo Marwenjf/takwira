@@ -44,6 +44,13 @@
     </nav>
     <div class="actions">
       @if (store.user(); as user) {
+        @if (user.role === 'player') {
+          <button routerLink="/matchs" class="round bell" data-action="matches" routerLinkActive="active"
+            [attr.aria-label]="'Invitations aux matchs, ' + inbox.unread() + ' non lues'" title="Mes matchs">
+            <tk-icon name="bell" />
+            @if (inbox.unread()) { <span>{{ inbox.unread() }}</span> }
+          </button>
+        }
         <button data-action="profile" class="account" (click)="store.accountPanel.set('profile')">
           <tk-icon name="user" />{{ user.name }}
         </button>
