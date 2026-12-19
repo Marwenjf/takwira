@@ -30,6 +30,12 @@ public sealed record Booking
     public double Lon { get; init; }
     public string? Customer { get; init; }
     public string? Contact { get; init; }
+
+    public TeamRequest Team() => new(Size, Needed, Closed);
+
+    public void CheckUpcoming(MatchClock now) =>
+        RuleException.Require(!Canceled && now.IsFuture(DateOnly.ParseExact(Day, "yyyy-MM-dd"), Start),
+            "Match annulé ou déjà commencé.", Failure.Conflict);
 }
 
 public interface IAccounts
@@ -49,9 +55,13 @@ public interface IPasswords
     bool Verify(string hash, string password, out bool upgrade);
 }
 
-public interface ICatalog
+public interface IPitchReader
 {
     Pitch Get(long id);
+}
+
+public interface ICatalog : IPitchReader
+{
     IReadOnlyList<Pitch> Managed(long? owner);
     IEnumerable<Pitch> Available(Slot slot);
     IEnumerable<Pitch> Centers();
@@ -62,10 +72,14 @@ public interface ICatalog
     void SetVisibility(long id, bool on);
 }
 
-public interface ICalendar
+public interface IBookingReader
+{
+    Booking Get(long id);
+}
+
+public interface ICalendar : IBookingReader
 {
     IReadOnlyList<Booking> List(Account actor);
-    Booking Get(long id);
     bool HasIncompatibleBookings(Pitch next, bool moved, MatchClock now);
     long Reserve(long? player, long pitch, Slot slot, decimal total, int size);
     void Cancel(long id);
