@@ -12,6 +12,7 @@ Depuis la racine, exécuter dans cet ordre :
 
 ```sh
 npm --prefix Web ci
+npm --prefix Web test
 npm --prefix Web run build
 dotnet test Takwira.slnx
 dotnet run --project Api -- --Demo true
@@ -34,7 +35,7 @@ Les notifications sont enregistrées en base et consultables dans l’applicatio
 
 - **API** — `dotnet watch --project Api run -- --Demo true`. Pour lancer sans surveillance, reprendre la commande de démo.
 - **Angular** — dans un second terminal, `npm --prefix Web start`, puis [http://localhost:4200](http://localhost:4200). Le proxy transmet les appels `/api` au port 5000.
-- **Tests** — `dotnet test Takwira.slnx`. Les tests créent leurs propres dossiers SQLite temporaires.
+- **Tests** — `dotnet test Takwira.slnx`. Les tests d’intégration utilisent des bases SQLite temporaires. Dans le frontend, `npm --prefix Web test` exerce les filtres et le classement des réservations avec le lanceur de tests de Node.js.
 - **Publication** — terminer `npm --prefix Web run build` avant `dotnet publish Api -c Release -o artifacts/publish`. Angular remplace le contenu généré de `Api/wwwroot`. Lancer ensuite `dotnet Takwira.Api.dll` depuis le dossier publié.
 
 ## Où faire une modification ?
@@ -49,9 +50,12 @@ Les notifications sont enregistrées en base et consultables dans l’applicatio
 | Sessions et connexion | `Api/CurrentSession.cs`, `Application/AccountService.cs` et `Infrastructure/Passwords.cs` |
 | Routes HTTP | `Api/Endpoints.cs` |
 | Routes Angular et permissions de navigation | `Web/routes.ts` |
-| Appels HTTP et modèles TypeScript | `Web/api.service.ts` et `Web/models.ts` |
-| Écrans | Couples `.ts` et `.html` dans `Web/` pour account, explore, pitches, schedule et users |
-| Thème et composants partagés | `Web/styles.css`, `Web/shared.ts` et `public/` |
+| Démarrage Angular | `Web/main.ts`, `Web/app.module.ts`, `Web/app.component.ts` |
+| Clients HTTP et modèles | `Web/core/*.api.ts`, `Web/api.service.ts` et `Web/models.ts` |
+| Équipe et inscriptions | `Domain/TeamRequest.cs`, `Application/MatchService.cs`, `Application/ParticipationService.cs` |
+| Invitations et préférences | `Application/InboxService.cs`, `Infrastructure/MatchStore.cs`, `Web/match-inbox.service.ts` |
+| Écrans | Couples `.ts` et `.html` dans `Web/` pour account, explore, pitches, schedule, matches et users |
+| Thème et composants partagés | `Web/styles.css`, `Web/ui/`, `Web/shared.ts` et `public/` |
 
 Voir [les dépendances et le parcours de réservation](ARCHITECTURE.md).
 

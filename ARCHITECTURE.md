@@ -12,6 +12,36 @@ Chaque couche du backend est un projet C# distinct. Les références se vérifie
 
 Angular consomme les endpoints HTTP depuis un service typé. Le routeur charge les écrans à la demande. Les composants gèrent les formulaires et les signaux. Les règles d’accès sont vérifiées côté serveur indépendamment des gardes Angular.
 
+## Angular 20 avec NgModule
+
+`Web/main.ts` démarre `AppModule`. Ce module déclare `AppComponent`, le bandeau de navigation (`HeaderComponent` dans `app.ts`) et `AccountComponent`. Il initialise la session avant la navigation et configure le client HTTP. `AppComponent` affiche le bandeau, la route active, la fenêtre de compte et les messages.
+
+`AppRoutingModule` enregistre les routes et les gardes de `routes.ts`. Chaque composant est déclaré dans un seul module avec `standalone: false`. Les cinq modules de fonctionnalités utilisent `loadChildren` et `RouterModule.forChild`.
+
+| Route | Module chargé | Composants principaux |
+| --- | --- | --- |
+| `/`, `/favoris` | ExploreModule | ExploreComponent, OfferCardComponent |
+| `/reservations` | ScheduleModule | ScheduleComponent, RosterComponent |
+| `/matchs` | MatchesModule | MatchesComponent |
+| `/terrains` | PitchesModule | PitchesComponent |
+| `/utilisateurs` | UsersModule | UsersComponent |
+
+`SharedModule` expose les icônes, les adresses et les fenêtres modales. Les cartes et le suivi des effectifs restent dans le module qui les utilise. Une carte reçoit une offre et émet une intention de réservation ou de mise en favori. Le composant de la page décide ensuite de demander une connexion ou d’appeler le service métier.
+
+## Choix de conception et principes SOLID
+
+| Principe | Application concrète |
+| --- | --- |
+| Responsabilité unique | `MatchService` ouvre et ferme les recherches. `InboxService` gère les invitations reçues et les préférences. `ParticipationService` traite les inscriptions et les départs. |
+| Ouvert à l’extension | Un nouvel écran peut ajouter son module et sa route sans modifier le composant racine. Un nouveau client métier réutilise `ApiClient` pour le transport HTTP. |
+| Substitution | Une autre implémentation d’un contrat de persistance doit conserver les résultats et les refus observables. La dernière place ne doit pouvoir être attribuée qu’une fois, même sous concurrence. |
+| Ségrégation des interfaces | `IMatchInbox`, `IMatchRequests` et `IParticipationStore` séparent les opérations. Les services qui consultent une réservation reçoivent `IBookingReader` sans accès aux écritures du calendrier. |
+| Inversion des dépendances | Les contrats résident dans Application. Infrastructure fournit les adaptateurs SQLite et `Api/Program.cs` les associe aux interfaces pour chaque requête HTTP. |
+
+La réservation et le blocage disposent de méthodes distinctes. Elles vérifient les droits propres à chaque usage avant de partager le contrôle du créneau et son enregistrement. Les règles de capacité sont testables dans `Domain/TeamRequest.cs` sans base de données. Les écritures liées à une même opération partagent une transaction.
+
+Pour ajouter un filtre de recherche, modifier `Web/core/offer-filters.ts`, compléter `Web/core/rules.test.mjs`, puis mettre à jour le formulaire dans `Web/explore.html`. Pour changer le rythme d’actualisation, modifier `Web/core/refresh.service.ts`. Le planning et la boîte d’invitations utilisent le même service et libèrent leurs abonnements quand le composant ou la session change.
+
 ## De la recherche à la confirmation
 
 1. Le joueur envoie une date civile de Tunis, le début en minutes depuis minuit et une durée de 60, 90 ou 120 minutes. Le GPS est facultatif. Les départs se font toutes les 30 minutes, sur un horizon de 90 jours.
