@@ -3,7 +3,7 @@ using Takwira.Domain;
 
 namespace Takwira.Infrastructure;
 
-public sealed class MatchStore(Database db) : IMatches
+public sealed class MatchStore(Database db) : IMatchInbox, IMatchRequests, IParticipationStore
 {
     public MatchPreferences Preferences(long uid) => new(
         db.One<bool>("SELECT COALESCE((SELECT enabled FROM match_preferences WHERE uid=@uid),1)", new { uid }),
