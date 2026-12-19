@@ -5,3 +5,14 @@ data/
 .env*
 .DS_Store
 coverage/
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+.angular/
+dist/
+Api/wwwroot/
+TestResults/
+artifacts/

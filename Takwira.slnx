@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Domain/Takwira.Domain.csproj" />
+  <Project Path="Application/Takwira.Application.csproj" />
+  <Project Path="Infrastructure/Takwira.Infrastructure.csproj" />
+  <Project Path="Api/Takwira.Api.csproj" />
+  <Project Path="Tests/Takwira.Tests.csproj" />
+</Solution>

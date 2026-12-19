@@ -1,0 +1,11 @@
+**/obj
+**/bin
+**/.angular
+**/node_modules
+**/wwwroot
+**/data
+**/*.sqlite*
+**/*.db*
+**/.env*
+.git
+artifacts

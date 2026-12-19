@@ -1,77 +1,80 @@
-# Takwira
+# Takwira · ASP.NET Core et Angular
 
-Application web responsive de réservation de terrains de football en Tunisie. Interface en français, prix en dinars tunisiens et horaires de Tunis.
+Application web de réservation de terrains de football en Tunisie. Les joueurs recherchent un créneau par délégation ou GPS. Les propriétaires gèrent leurs terrains et les blocages. Les administrateurs valident les fiches et gèrent les accès.
 
 ![Takwira](public/hero.webp)
 
-## Démarrage rapide
+## Lancer la démo
 
-Installer Node.js 24 ou supérieur avec npm. Ouvrir un terminal dans le dossier contenant `package.json`. Aucune dépendance npm à installer.
+Prérequis : SDK .NET 10, Node.js 22.12+ ou 24 et npm. Ouvrir `Takwira.slnx` dans l’IDE pour le backend. Ouvrir `Web/` pour le frontend Angular 20.
+
+Depuis la racine, exécuter dans cet ordre :
 
 ```sh
-npm run demo
+npm --prefix Web ci
+npm --prefix Web run build
+dotnet test Takwira.slnx
+dotnet run --project Api -- --Demo true
 ```
 
-Ouvrir [Takwira en local](http://127.0.0.1:3000). Cliquer sur **Connexion** puis sur **Joueur**, **Propriétaire** ou **Administrateur**. Pour changer de profil, cliquer sur le nom puis sur **Déconnexion**. Le serveur de démonstration écoute uniquement sur la boucle locale. Les six terrains, les comptes et les adresses sont fictifs. Les images sont des illustrations générées.
+Ouvrir [http://127.0.0.1:5000](http://127.0.0.1:5000). Dans **Connexion**, sélectionner Joueur (Yassine), Propriétaire (Amine) ou Administrateur (Salma). Utiliser le nom du profil pour se déconnecter. La démo initialise six terrains fictifs dans `Api/data/demo.sqlite`. Utiliser uniquement en local, sans proxy public.
 
-### Parcours de vérification
+Node.js sert à construire Angular. Le seul serveur applicatif requis après compilation est ASP.NET Core. Les anciens scripts JavaScript éventuellement présents dans le dépôt ne participent ni au build ni à la publication de cette version.
 
-1. Depuis **Explorer**, choisir La Marsa, demain et 18 h. Ouvrir **Filtres** pour changer le rayon, le format, le plafond de prix ou le tri.
-2. Cliquer sur **Réserver**, choisir le profil **Joueur**, puis confirmer. Le montant est dû sur place. Le créneau apparaît dans **Mes réservations** et disparaît de la recherche.
-3. Avec le profil **Propriétaire**, ouvrir **Réservations** puis **Mes terrains**. Modifier un tarif ou bloquer un créneau libre. Ajouter un terrain avec sa délégation, son adresse et ses coordonnées décimales.
-4. Avec le profil **Administrateur**, valider ce terrain. Vérifier sa présence dans **Explorer** après déconnexion. Tester la suspension d'un compte créé pour les essais.
-5. Annuler la réservation avant le début du match pour libérer le créneau.
+## Développement
 
-La démo garde son état entre deux lancements dans `data/demo.sqlite`. Pour repartir de zéro, arrêter le serveur et déplacer les fichiers `data/demo.sqlite*` dans un dossier de sauvegarde. Ne jamais exposer la démo via un proxy public.
+- **API** — `dotnet watch --project Api run -- --Demo true`. Pour lancer sans surveillance, reprendre la commande de démo.
+- **Angular** — dans un second terminal, `npm --prefix Web start`, puis [http://localhost:4200](http://localhost:4200). Le proxy transmet les appels `/api` au port 5000.
+- **Tests** — `dotnet test Takwira.slnx`. Les tests créent leurs propres dossiers SQLite temporaires.
+- **Publication** — terminer `npm --prefix Web run build` avant `dotnet publish Api -c Release -o artifacts/publish`. Angular remplace le contenu généré de `Api/wwwroot`. Lancer ensuite `dotnet Takwira.Api.dll` depuis le dossier publié.
 
-## Utilisation sans données fictives
+## Où faire une modification ?
 
-Au premier démarrage uniquement, fournir l'adresse et le mot de passe du premier administrateur. Exemple sous Bash, avec saisie masquée du mot de passe de 12 à 128 caractères.
+| Besoin | Point de départ |
+| --- | --- |
+| Prix, horaires et durées | `Domain/Slot.cs` et `Domain/Pitch.cs` |
+| Réservation, annulation et blocage | `Application/BookingService.cs` |
+| Recherche et centres géographiques | `Application/DiscoveryService.cs` |
+| Validation et visibilité des terrains | `Application/PitchService.cs` |
+| Requêtes SQL et schéma | `Infrastructure/Catalog.cs`, `CalendarStore.cs` et `Schema.sql` |
+| Sessions et connexion | `Api/CurrentSession.cs`, `Application/AccountService.cs` et `Infrastructure/Passwords.cs` |
+| Routes HTTP | `Api/Endpoints.cs` |
+| Routes Angular et permissions de navigation | `Web/routes.ts` |
+| Appels HTTP et modèles TypeScript | `Web/api.service.ts` et `Web/models.ts` |
+| Écrans | Couples `.ts` et `.html` dans `Web/` pour account, explore, pitches, schedule et users |
+| Thème et composants partagés | `Web/styles.css`, `Web/shared.ts` et `public/` |
+
+Voir [les dépendances et le parcours de réservation](ARCHITECTURE.md).
+
+## Démarrer sans données de démonstration
+
+Au premier démarrage, fournir un e-mail et un mot de passe administrateur de 12 à 128 caractères. Exemple Bash avec saisie masquée :
 
 ```bash
 read -r -p "E-mail administrateur > " ADMIN_EMAIL
 read -r -s -p "Mot de passe > " ADMIN_PASSWORD
 echo
-ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASSWORD="$ADMIN_PASSWORD" npm start
-unset ADMIN_PASSWORD ADMIN_EMAIL
+ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASSWORD="$ADMIN_PASSWORD" dotnet run --project Api
+unset ADMIN_EMAIL ADMIN_PASSWORD
 ```
 
-Après initialisation, `npm start` suffit. La base `data/takwira.sqlite` est indépendante de la démo. Les inscriptions publiques permettent de créer des comptes joueur ou propriétaire uniquement. Pour publier le premier terrain, créer un compte propriétaire, saisir la fiche, puis se connecter en administrateur pour la valider.
+Aux lancements suivants, `dotnet run --project Api` suffit. Les comptes publics sont limités aux joueurs et propriétaires. Le premier terrain apparaît après validation par l’administrateur.
 
-| Variable | Valeur par défaut | Fonction |
-| --- | --- | --- |
-| `HOST` | `127.0.0.1` | Adresse d'écoute hors démo |
-| `PORT` | `3000` | Port HTTP |
-| `SECURE_COOKIE` | `0` | Mettre à `1` derrière HTTPS |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Aucune | Initialisation de l'administrateur |
-
-En hébergement, utiliser une seule instance Node avec un répertoire `data/` persistant, des sauvegardes SQLite cohérentes et un reverse proxy HTTPS qui conserve l'en-tête Host. La géolocalisation nécessite l'autorisation du navigateur et un contexte sécurisé ou localhost. Prévoir une limitation des tentatives d'accès par adresse au niveau du proxy. Le limiteur applicatif utilise l'adresse du pair TCP. Un proxy partagé peut donc regrouper plusieurs utilisateurs. Les sessions durent sept jours. Le serveur charge les ressources statiques au lancement, le redémarrer après une modification.
-
-## Fonctionnement
-
-- **Joueur** — recherche publique, délégation de résidence enregistrée dans le profil, position GPS ponctuelle, favoris disponibles pour le créneau, réservation et annulation. La position de recherche sert au calcul des distances sans être enregistrée dans SQLite.
-- **Propriétaire** — ajout et modification de ses propres terrains, horaires quotidiens, tarifs, visibilité, blocage et libération des créneaux, suivi des réservations. Un changement de nom, de format ou de localisation exige une nouvelle validation.
-- **Administrateur** — validation ou retrait des terrains, suspension ou réactivation des comptes non administrateurs, consultation et annulation des réservations. Masquer un terrain ou suspendre un compte ne supprime pas les réservations existantes.
-
-Les recherches couvrent les 90 prochains jours. Les départs se font toutes les 30 minutes pour une durée de 60, 90 ou 120 minutes, sans dépasser minuit. Le serveur recalcule le total. Un déclencheur SQLite refuse les chevauchements par terrain et par joueur, y compris les réservations simultanées. Deux matchs consécutifs sans chevauchement restent possibles.
-
-Les distances sont calculées à vol d'oiseau. Les centres intégrés dans `availability.js` sont approximatifs et ne constituent pas un référentiel administratif exhaustif. Les autres délégations deviennent disponibles dès publication d'un terrain. Le centre utilisé pour celles-ci est la moyenne des coordonnées des terrains publiés sous ce nom. L'option **Toute la Tunisie** désactive la limite de distance.
-
-## Code et tests
-
-| Fichier | Rôle |
+| Variable | Usage |
 | --- | --- |
-| `server.js` | Serveur HTTP, ressources publiques et contrôle des requêtes |
-| `api.js` | Sessions, autorisations et opérations métier |
-| `database.js` | Schéma SQLite, hachage scrypt et données de démonstration |
-| `availability.js` | Heure locale, disponibilité et calcul de distance |
-| `public/` | Interface JavaScript, styles, manifeste et illustrations |
-| `test/` | Tests HTTP, concurrence, droits et parcours avec document simulé |
+| `DataDirectory` | Dossier persistant des bases, par défaut `data` sous la racine de l’API |
+| `ASPNETCORE_URLS` | Adresse d’écoute hors démo |
+| `SECURE_COOKIE=1` | Cookies HTTPS derrière un proxy TLS |
+| `ADMIN_EMAIL` et `ADMIN_PASSWORD` | Création du premier administrateur |
+| `Demo=true` | Mode local avec profils accessibles sans mot de passe |
 
-```sh
-npm test
-```
+Avec Docker, construire avec `docker build -t takwira .`, monter un volume inscriptible sur `/data`, exposer le port interne 8080 et fournir les variables administrateur au premier démarrage. Utiliser HTTPS pour l’accès public et la géolocalisation.
 
-Les tests utilisent des bases en mémoire. Le test de parcours utilise les gestionnaires JavaScript avec un document simulé. Vérifier également les contrôles natifs de date, la géolocalisation et la mise en page sur téléphone avant diffusion.
+## Reprise des données Node.js
 
-Cette première version ne traite aucun paiement en ligne. Elle ne comprend pas d'envoi d'e-mails, de réinitialisation de mot de passe, de connexion sociale ou d'import de photos personnelles. Avant une ouverture au public, prévoir ces fonctions selon les besoins, la vérification des propriétaires, les règles de confidentialité et un test de restauration des sauvegardes.
+1. Arrêter les écritures de la version précédente et effectuer une sauvegarde SQLite cohérente, par exemple avec `.backup` dans sqlite3.
+2. Placer une **copie** de la sauvegarde sous `Api/data/takwira.sqlite` ou dans le répertoire configuré. Garder la base d’origine intacte.
+3. Lancer sans `--Demo true`. Le schéma des comptes, terrains, favoris et réservations reste compatible. Les comptes scrypt passent au format ASP.NET Identity à la première connexion réussie.
+4. Contrôler les comptes, les créneaux et les tarifs sur la copie avant toute bascule. Pour revenir à la version initiale, utiliser la sauvegarde d’origine. La version Node.js ne lit pas les nouveaux mots de passe Identity.
+
+Les photos sont illustratives, les centres des délégations approximatifs et le règlement se fait sur place. Le projet ne réalise pas de paiement en ligne. Avant une mise en service, prévoir des sauvegardes, une supervision, la récupération des mots de passe et une limitation de débit par adresse réelle au niveau du proxy.
