@@ -1,0 +1,13 @@
+@let b = booking();
+@let left = b.needed - b.teammates.length;
+<div class="roster">
+  <div class="row">
+    <b>{{ !left ? 'Équipe complète' : b.closed ? 'Recherche terminée' : 'Recherche en cours' }}</b>
+    <span>{{ b.teammates.length }} / {{ b.needed }}</span>
+  </div>
+  <progress [value]="b.teammates.length" [max]="b.needed"></progress>
+  @if (b.teammates.length) { <p>Avec {{ b.teammates.join(', ') }}</p> }
+  @if (left && !b.closed) {
+    <p>Il manque {{ left }} joueur{{ left > 1 ? 's' : '' }}.</p>
+  }
+</div>
