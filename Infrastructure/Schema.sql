@@ -1,0 +1,31 @@
+PRAGMA foreign_keys=ON;
+PRAGMA busy_timeout=5000;
+PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
+  password TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('player','owner','admin')),
+  home TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY, uid INTEGER NOT NULL REFERENCES users, expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pitches (
+  id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users,
+  name TEXT NOT NULL, area TEXT NOT NULL, address TEXT NOT NULL,
+  lat REAL NOT NULL, lon REAL NOT NULL, size INTEGER NOT NULL,
+  price INTEGER NOT NULL, opens INTEGER NOT NULL, closes INTEGER NOT NULL,
+  photo TEXT NOT NULL, visible INTEGER DEFAULT 1, approved INTEGER DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS bookings (
+  id INTEGER PRIMARY KEY, player INTEGER REFERENCES users, pitch INTEGER NOT NULL REFERENCES pitches,
+  day TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL CHECK (end > start),
+  total INTEGER NOT NULL, canceled INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS schedule ON bookings(pitch,day,start,end) WHERE canceled=0;
+CREATE TRIGGER IF NOT EXISTS no_overlap BEFORE INSERT ON bookings
+WHEN EXISTS (SELECT 1 FROM bookings WHERE canceled=0 AND day=NEW.day
+  AND (pitch=NEW.pitch OR player=NEW.player) AND start < NEW.end AND end > NEW.start)
+BEGIN SELECT RAISE(ABORT,'slot_taken'); END;
+CREATE TABLE IF NOT EXISTS favorites (
+  uid INTEGER REFERENCES users, pitch INTEGER REFERENCES pitches, PRIMARY KEY(uid,pitch)
+);
