@@ -59,9 +59,9 @@ public static class Endpoints
         var bookings = api.MapGroup("/bookings");
         bookings.MapGet("/", (BookingService service, CurrentSession session) => service.List(session.Required));
         bookings.MapPost("/", (Reservation input, BookingService service, CurrentSession session) =>
-            service.Reserve(session.Required, input, block: false));
+            service.Reserve(session.Required, input));
         bookings.MapPost("/blocks", (Reservation input, BookingService service, CurrentSession session) =>
-            service.Reserve(session.Required, input, block: true));
+            service.Block(session.Required, input));
         bookings.MapDelete("/{id:long}", (long id, BookingService service, CurrentSession session) =>
             service.Cancel(session.Required, id));
     }
@@ -69,18 +69,18 @@ public static class Endpoints
     public static void MapMatches(this RouteGroupBuilder api)
     {
         var group = api.MapGroup("/matches");
-        group.MapGet("/", (MatchService service, CurrentSession session) => service.Inbox(session.Required));
-        group.MapGet("/preferences", (MatchService service, CurrentSession session) =>
+        group.MapGet("/", (InboxService service, CurrentSession session) => service.Inbox(session.Required));
+        group.MapGet("/preferences", (InboxService service, CurrentSession session) =>
             service.Preferences(session.Required));
-        group.MapPut("/preferences", (MatchPreferences options, MatchService service, CurrentSession session) =>
+        group.MapPut("/preferences", (MatchPreferences options, InboxService service, CurrentSession session) =>
             service.Configure(session.Required, options));
         group.MapPost("/{id:long}/request", (long id, RequestPlayers input, MatchService service, CurrentSession session) =>
             service.Open(session.Required, id, input.Needed));
         group.MapDelete("/{id:long}/request", (long id, MatchService service, CurrentSession session) =>
             service.Close(session.Required, id));
-        group.MapPut("/{id:long}/read", (long id, MatchService service, CurrentSession session) =>
+        group.MapPut("/{id:long}/read", (long id, InboxService service, CurrentSession session) =>
             service.Read(session.Required, id));
-        group.MapPut("/{id:long}/participation", (long id, Toggle input, MatchService service, CurrentSession session) =>
+        group.MapPut("/{id:long}/participation", (long id, Toggle input, ParticipationService service, CurrentSession session) =>
             service.Participate(session.Required, id, input.On));
     }
 }
