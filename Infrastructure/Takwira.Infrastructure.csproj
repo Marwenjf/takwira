@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Application/Takwira.Application.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+    <PackageReference Include="Dapper" Version="2.1.66" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
+    <EmbeddedResource Include="Schema.sql" />
+  </ItemGroup>
+</Project>
