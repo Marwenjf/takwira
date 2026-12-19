@@ -12,8 +12,13 @@ public static class Bootstrap
         using var stream = typeof(Bootstrap).Assembly.GetManifestResourceStream("Takwira.Infrastructure.Schema.sql")!;
         using var reader = new StreamReader(stream);
         db.Execute(reader.ReadToEnd());
-        if (db.One<bool>("SELECT EXISTS(SELECT 1 FROM users WHERE role='admin')")) return;
-
+        var initialized = db.One<bool>("SELECT EXISTS(SELECT 1 FROM users WHERE role='admin')");
+        if (initialized)
+        {
+            if (demo && accounts.Find("teammate@example.test") is null)
+                AddTeammate(accounts, hashes.Hash(Convert.ToHexString(RandomNumberGenerator.GetBytes(32))));
+            return;
+        }
         db.Write(() =>
         {
             if (demo)
@@ -24,6 +29,7 @@ public static class Bootstrap
                 var owner = Add("Amine", Roles.Owner);
                 Add("Yassine", Roles.Player, "La Marsa");
                 Add("Salma", Roles.Admin);
+                AddTeammate(accounts, hash);
                 db.Execute("""
                     INSERT INTO pitches(owner,name,area,address,lat,lon,size,price,opens,closes,photo,approved) VALUES
                     (@owner,'Marsa Foot Club','La Marsa','Avenue de la Plage',36.884,10.329,5,80,420,1440,'sea',1),
@@ -33,6 +39,10 @@ public static class Bootstrap
                     (@owner,'Ariana Soccer','Ariana Ville','Avenue de la Liberté',36.867,10.19,6,85,420,1440,'sunset',1),
                     (@owner,'Sousse Beach Foot','Sousse Médina','Boulevard de la Corniche',35.839,10.638,5,75,420,1440,'sea',1)
                     """, new { owner });
+                db.Execute("""
+                    INSERT INTO pitch_formats SELECT id,size FROM pitches;
+                    INSERT INTO pitch_formats VALUES(1,6),(1,7),(1,8),(1,11);
+                    """);
                 return true;
             }
             if (adminPassword?.Length is not (>= 12 and <= 128) ||
@@ -43,4 +53,10 @@ public static class Bootstrap
             return true;
         });
     }
+
+    private static void AddTeammate(IAccounts accounts, string hash) =>
+        accounts.Add(new Account
+        {
+            Name = "Nour", Role = Roles.Player, Email = "teammate@example.test", Home = "La Marsa"
+        }, hash);
 }

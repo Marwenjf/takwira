@@ -9,18 +9,31 @@ public sealed class Catalog(Database db) : ICatalog
     private const string Live = " WHERE u.active=1 AND p.approved=1 AND p.visible=1 ";
     private const string Details = "SELECT p.*,u.name Manager,u.active " + JoinOwner;
 
-    public Pitch Get(long id) => db.One<Pitch>(Details + "WHERE p.id=@id", new { id }) ?? throw Database.Missing();
+    private List<Pitch> WithFormats(List<Pitch> pitches)
+    {
+        if (pitches.Count == 0) return pitches;
+        var formats = db.All<(long Pitch, int Size)>(
+            "SELECT pitch,size FROM pitch_formats WHERE pitch IN @ids ORDER BY size",
+            new { ids = pitches.Select(p => p.Id).ToArray() }).ToLookup(f => f.Pitch, f => f.Size);
+        return pitches.Select(p => p with
+        {
+            Formats = formats[p.Id].Append(p.Size).Distinct().Order().ToArray()
+        }).ToList();
+    }
+
+    public Pitch Get(long id) => WithFormats(db.All<Pitch>(Details + "WHERE p.id=@id", new { id }))
+        .SingleOrDefault() ?? throw Database.Missing();
 
     public IReadOnlyList<Pitch> Managed(long? owner) =>
-        db.All<Pitch>(Details + "WHERE (@owner IS NULL OR p.owner=@owner) ORDER BY p.id DESC", new { owner });
+        WithFormats(db.All<Pitch>(Details + "WHERE (@owner IS NULL OR p.owner=@owner) ORDER BY p.id DESC", new { owner }));
 
     public IEnumerable<Pitch> Available(Slot slot) =>
-        db.All<Pitch>("SELECT p.*" + JoinOwner + Live + """
+        WithFormats(db.All<Pitch>("SELECT p.*" + JoinOwner + Live + """
             AND p.opens<=@Start AND p.closes>=@End AND NOT EXISTS (
                 SELECT 1 FROM bookings b WHERE b.pitch=p.id AND b.canceled=0
                 AND b.day=@day AND b.start<@End AND b.end>@Start
             )
-            """, new { day = slot.Day.ToString("yyyy-MM-dd"), slot.Start, slot.End });
+            """, new { day = slot.Day.ToString("yyyy-MM-dd"), slot.Start, slot.End }));
 
     public IEnumerable<Pitch> Centers() =>
         db.All<Pitch>("SELECT area,avg(lat) Lat,avg(lon) Lon" + JoinOwner + Live + "GROUP BY area");
@@ -34,18 +47,22 @@ public sealed class Catalog(Database db) : ICatalog
 
     public long Save(Pitch pitch)
     {
-        if (pitch.Id == 0)
-            return db.Insert("""
+        var id = pitch.Id;
+        if (id == 0)
+            id = db.Insert("""
                 INSERT INTO pitches(owner,name,area,address,lat,lon,size,price,opens,closes,photo)
                 VALUES(@Owner,@Name,@Area,@Address,@Lat,@Lon,@Size,@Price,@Opens,@Closes,@Photo)
                 """, pitch);
 
-        db.Execute("""
+        else db.Execute("""
             UPDATE pitches SET name=@Name, area=@Area, address=@Address, lat=@Lat, lon=@Lon, size=@Size,
                 price=@Price, opens=@Opens, closes=@Closes, photo=@Photo, approved=@Approved
             WHERE id=@Id AND owner=@Owner
             """, pitch);
-        return pitch.Id;
+        db.Execute("DELETE FROM pitch_formats WHERE pitch=@id", new { id });
+        foreach (var size in pitch.Formats!)
+            db.Execute("INSERT INTO pitch_formats VALUES(@id,@size)", new { id, size });
+        return id;
     }
 
     public void SetApproval(long id, bool on)
