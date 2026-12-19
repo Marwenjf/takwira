@@ -22,6 +22,8 @@ services.AddScoped<AccountService>();
 services.AddScoped<PitchService>();
 services.AddScoped<DiscoveryService>();
 services.AddScoped<BookingService>();
+services.AddScoped<IMatches, MatchStore>();
+services.AddScoped<MatchService>();
 services.AddScoped<Sessions>();
 services.AddHttpContextAccessor();
 services.AddScoped<CurrentSession>();
@@ -51,6 +53,7 @@ var api = app.MapGroup("/api");
 api.MapAccounts(demo);
 api.MapPitches();
 api.MapBookings();
+api.MapMatches();
 app.MapFallbackToFile("index.html");
 app.Run();
 

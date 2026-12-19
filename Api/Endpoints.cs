@@ -22,7 +22,7 @@ public static class Endpoints
         {
             auth.MapPost("/demo/{role}", (string role, IAccounts users, CurrentSession session) =>
             {
-                RuleException.Require(role is Roles.Admin or Roles.Owner or Roles.Player, "Profil invalide.");
+                RuleException.Require(role is Roles.Admin or Roles.Owner or Roles.Player or "teammate", "Profil invalide.");
                 return session.SignIn(users.Find(role + "@example.test") ??
                     throw new RuleException("Profil de démo absent."));
             });
@@ -64,5 +64,23 @@ public static class Endpoints
             service.Reserve(session.Required, input, block: true));
         bookings.MapDelete("/{id:long}", (long id, BookingService service, CurrentSession session) =>
             service.Cancel(session.Required, id));
+    }
+
+    public static void MapMatches(this RouteGroupBuilder api)
+    {
+        var group = api.MapGroup("/matches");
+        group.MapGet("/", (MatchService service, CurrentSession session) => service.Inbox(session.Required));
+        group.MapGet("/preferences", (MatchService service, CurrentSession session) =>
+            service.Preferences(session.Required));
+        group.MapPut("/preferences", (MatchPreferences options, MatchService service, CurrentSession session) =>
+            service.Configure(session.Required, options));
+        group.MapPost("/{id:long}/request", (long id, RequestPlayers input, MatchService service, CurrentSession session) =>
+            service.Open(session.Required, id, input.Needed));
+        group.MapDelete("/{id:long}/request", (long id, MatchService service, CurrentSession session) =>
+            service.Close(session.Required, id));
+        group.MapPut("/{id:long}/read", (long id, MatchService service, CurrentSession session) =>
+            service.Read(session.Required, id));
+        group.MapPut("/{id:long}/participation", (long id, Toggle input, MatchService service, CurrentSession session) =>
+            service.Participate(session.Required, id, input.On));
     }
 }
