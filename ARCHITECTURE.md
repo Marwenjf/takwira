@@ -39,6 +39,27 @@ Angular consomme les endpoints HTTP depuis un service typé. Le routeur charge l
 | DELETE | /api/bookings/{id} | Joueur concerné, propriétaire ou administrateur |
 | GET, PUT | /api/users, /api/users/{id}/access | Administrateur |
 
+## Invitations liées aux réservations
+
+Le propriétaire définit plusieurs formats parmi 5, 6, 7, 8 et 11 joueurs par équipe. Le champ facultatif `size` de la réservation désigne le format choisi. Sans ce champ, le format par défaut du terrain est conservé. La migration SQLite reprend les formats existants sans transformer les blocages en matchs. Sauvegarder la base avant mise à jour.
+
+| Méthode | Route | Usage |
+| --- | --- | --- |
+| POST | /api/matches/{id}/request | L’organisateur indique `{"needed":2}`. La réponse donne le nombre de destinataires |
+| DELETE | /api/matches/{id}/request | Clôture définitive de la recherche, avec maintien des participations |
+| GET | /api/matches | Invitations disponibles et participations à venir du joueur connecté |
+| PUT | /api/matches/{id}/read | Marquage individuel comme lu |
+| PUT | /api/matches/{id}/participation | `{"on":true}` pour rejoindre et `{"on":false}` pour quitter |
+| GET, PUT | /api/matches/preferences | `{"enabled":true,"format":0}` pour le ciblage habituel |
+
+L’identifiant de chaque route est celui de la réservation. L’organisateur occupe une place de son équipe. Il peut demander entre 1 et N − 1 joueurs. Une seule diffusion réussie est possible. En l’absence de destinataire, la transaction est annulée et une nouvelle tentative reste possible.
+
+Le ciblage est calculé au moment de la diffusion. Il inclut les joueurs actifs disponibles qui ont ce terrain en favori, habitent la délégation ou ont déjà joué sur le terrain, dans la délégation, avec cet organisateur ou dans ce format. Seuls les matchs terminés et non annulés comptent pour l’historique. Un format explicite abonne à ce seul format dans toutes les zones. Les paramètres concernent les nouvelles demandes. Aucune position GPS n’est transmise pour le ciblage.
+
+La clé (réservation, joueur) évite les doublons. Les écritures SQLite sérialisent le contrôle des places et les conflits d’horaires. Une place libérée redevient accessible aux autres invités si la recherche reste ouverte. L’annulation retire les invitations et avertit les participants jusqu’à l’heure de début prévue. Les joueurs invités ne voient pas les adresses e-mail ni les autres participants. Les noms des personnes inscrites sont visibles dans les réservations de l’organisateur.
+
+## Sessions HTTP
+
 Pour les écritures, envoyer `X-Takwira: web` avec le cookie de session HttpOnly. Le frontend et l’API sont servis sur la même origine. La session expire après sept jours. Suspendre le compte invalide ses sessions. Les écritures SQLite sont sérialisées et cette implantation vise une instance applicative.
 
 Exemple de recherche avec une date future à adapter :

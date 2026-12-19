@@ -17,9 +17,18 @@ dotnet test Takwira.slnx
 dotnet run --project Api -- --Demo true
 ```
 
-Ouvrir [http://127.0.0.1:5000](http://127.0.0.1:5000). Dans **Connexion**, sélectionner Joueur (Yassine), Propriétaire (Amine) ou Administrateur (Salma). Utiliser le nom du profil pour se déconnecter. La démo initialise six terrains fictifs dans `Api/data/demo.sqlite`. Utiliser uniquement en local, sans proxy public.
+Ouvrir [http://127.0.0.1:5000](http://127.0.0.1:5000). Dans **Connexion**, sélectionner Joueur (Yassine ou Nour), Propriétaire (Amine) ou Administrateur (Salma). Utiliser le nom du profil pour se déconnecter. La démo initialise six terrains fictifs dans `Api/data/demo.sqlite`. Utiliser uniquement en local, sans proxy public.
 
 Node.js sert à construire Angular. Le seul serveur applicatif requis après compilation est ASP.NET Core. Les anciens scripts JavaScript éventuellement présents dans le dépôt ne participent ni au build ni à la publication de cette version.
+
+## Trouver des joueurs
+
+1. Dans une démo neuve, se connecter comme **Yassine** et réserver **Marsa Foot Club** en 7 × 7. Le propriétaire choisit les formats proposés dans la fiche du terrain.
+2. Dans **Mes réservations**, choisir **Trouver des joueurs**, sélectionner deux places et envoyer la demande. Le nombre de places concerne uniquement l’équipe de l’organisateur.
+3. Ouvrir une fenêtre de navigation privée sur la même démo, choisir **Nour**, puis la cloche. Sélectionner **Rejoindre le match** et confirmer. Dans la première fenêtre, le nom de Nour apparaît et il reste une place.
+4. Dans **Mes matchs → Alertes**, désactiver les futures invitations ou choisir un format précis. Dans **Mes réservations**, l’organisateur peut arrêter la recherche sans annuler le terrain. Un participant peut quitter le match.
+
+Les notifications sont enregistrées en base et consultables dans l’application. Une page visible se met à jour toutes les 12 secondes et à son retour au premier plan. Aucun SMS, e-mail ou push système n’est envoyé. Les comptes démo sont fictifs. Sur une ancienne base, les terrains conservent leur format initial. Pour un essai multiformat, modifier un terrain libre, puis le faire valider par l’administrateur.
 
 ## Développement
 
