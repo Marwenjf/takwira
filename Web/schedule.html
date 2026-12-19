@@ -1,0 +1,56 @@
+<section class="wrap dashboard">
+  <h2>{{ store.player() ? 'Mes réservations' : 'Réservations' }}</h2>
+  @for (group of groups(); track group.future) {
+    @if (!group.future && group.entries.length) {
+      <h2>Historique</h2>
+    }
+    <div class="grid">
+      @for (b of group.entries; track b.id) {
+        <article class="details stack">
+          <div class="row">
+            <h3>{{ b.name }}</h3>
+            <span class="status">{{
+              b.canceled ? 'Annulé' : !b.player ? 'Bloqué' : group.future ? 'Confirmé' : 'Passé'
+            }}</span>
+          </div>
+          <p><tk-icon name="calendar" />{{ date(b.day) }} · {{ time(b.start) }} – {{ time(b.end) }}</p>
+          <tk-address [place]="b" />
+          @if (b.player) {
+            <strong>{{ b.total }} DT · Réservation n° {{ b.id }}</strong>
+            @if (!store.player()) {
+              <small>{{ b.customer }} · {{ b.contact }}</small>
+            }
+          }
+          @if (group.future) {
+            <button
+              class="outline"
+              data-action="cancel"
+              [attr.data-id]="b.id"
+              (click)="store.error.set(''); selected.set(b)"
+            >
+              {{ b.player ? 'Annuler' : 'Libérer' }}
+            </button>
+          }
+        </article>
+      }
+    </div>
+    @if (group.future && !group.entries.length) {
+      <div class="empty">
+        <tk-icon name="pitch" />
+        <h3>Aucun créneau à venir</h3>
+        @if (store.player()) {
+          <button class="soft" routerLink="/">Trouver un terrain</button>
+        }
+      </div>
+    }
+  }
+</section>
+@if (selected(); as b) {
+  <tk-modal heading="Libérer ce créneau ?" (dismiss)="selected.set(null)">
+    <p>{{ b.name }} · {{ date(b.day) }} · {{ time(b.start) }} – {{ time(b.end) }}</p>
+    <p>Cette action est définitive.</p>
+    <button class="primary" data-action="confirm-cancel" [attr.data-id]="b.id" (click)="cancel(b)">
+      Confirmer
+    </button>
+  </tk-modal>
+}

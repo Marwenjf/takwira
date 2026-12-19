@@ -1,0 +1,67 @@
+<header>
+  <div class="wrap top">
+    <button class="brand" [routerLink]="store.player() ? '/' : '/terrains'">
+      <img src="/logo.svg" alt="" />takwira
+    </button>
+    <nav>
+      @if (store.player()) {
+        <button
+          data-action="nav"
+          data-id="search"
+          routerLink="/"
+          routerLinkActive="current"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          Explorer
+        </button>
+      } @else {
+        <button data-action="nav" data-id="pitches" routerLink="/terrains" routerLinkActive="current">
+          {{ store.admin() ? 'Terrains' : 'Mes terrains' }}
+        </button>
+      }
+      <button
+        data-action="nav"
+        data-id="bookings"
+        [class.current]="router.url === '/reservations'"
+        (click)="go('/reservations')"
+      >
+        {{ store.player() ? 'Mes réservations' : 'Réservations' }}
+      </button>
+      @if (store.player()) {
+        <button
+          data-action="nav"
+          data-id="favorites"
+          [class.current]="router.url === '/favoris'"
+          (click)="go('/favoris')"
+        >
+          Favoris
+        </button>
+      } @else if (store.admin()) {
+        <button data-action="nav" data-id="users" routerLink="/utilisateurs" routerLinkActive="current">
+          Utilisateurs
+        </button>
+      }
+    </nav>
+    <div class="actions">
+      @if (store.user(); as user) {
+        <button data-action="profile" class="account" (click)="store.accountPanel.set('profile')">
+          <tk-icon name="user" />{{ user.name }}
+        </button>
+      } @else {
+        <button data-action="login" class="link" (click)="store.accountPanel.set('login')">
+          Connexion
+        </button>
+        <button data-action="register" class="primary" (click)="store.accountPanel.set('register')">
+          Inscription
+        </button>
+      }
+    </div>
+  </div>
+</header>
+<main><router-outlet /></main>
+@if (store.accountPanel()) {
+  <tk-account />
+}
+@if (store.notice()) {
+  <div id="toast" role="status">{{ store.notice() }}</div>
+}

@@ -1,0 +1,179 @@
+<section class="wrap dashboard">
+  <div class="row">
+    <h2>{{ store.admin() ? 'Terrains' : 'Mes terrains' }}</h2>
+    @if (!store.admin()) {
+      <button data-action="edit" class="primary" (click)="edit()"><tk-icon name="plus" />Ajouter</button>
+    }
+  </div>
+  <div class="grid">
+    @for (p of list(); track p.id) {
+      <article class="details stack">
+        <div class="row">
+          <h3>{{ p.name }}</h3>
+          <span class="status">{{
+            !p.active ? 'Suspendu' : !p.approved ? 'À valider' : p.visible ? 'En ligne' : 'Masqué'
+          }}</span>
+        </div>
+        <tk-address [place]="p" />
+        <p>
+          {{ p.size }} × {{ p.size }} · {{ p.price }} DT/h · {{ time(p.opens) }} – {{ time(p.closes) }}
+        </p>
+        @if (store.admin()) {
+          <p>Propriétaire · {{ p.manager }}</p>
+          <button class="soft" data-action="approve" [attr.data-id]="p.id" (click)="toggle(p)">
+            {{ p.approved ? 'Retirer la validation' : 'Valider' }}
+          </button>
+        } @else {
+          <div class="actions">
+            <button data-action="edit" [attr.data-id]="p.id" class="soft" (click)="edit(p)">
+              Modifier
+            </button>
+            <button data-action="block" [attr.data-id]="p.id" class="outline" (click)="block(p)">
+              Bloquer
+            </button>
+            <button data-action="visibility" [attr.data-id]="p.id" class="link" (click)="toggle(p)">
+              {{ p.visible ? 'Masquer' : 'Afficher' }}
+            </button>
+          </div>
+        }
+      </article>
+    } @empty {
+      <p class="empty">Aucun terrain enregistré.</p>
+    }
+  </div>
+</section>
+@if (draft(); as form) {
+  <tk-modal
+    [heading]="form.id ? 'Modifier le terrain' : 'Ajouter un terrain'"
+    (dismiss)="draft.set(null)"
+  >
+    <form id="save" class="stack" (ngSubmit)="save(form)" ngNativeValidate>
+      <label>Nom du terrain<input name="name" required maxlength="60" [(ngModel)]="form.name" /></label>
+      <label
+        >Délégation<input name="area" list="areas" required maxlength="60" [(ngModel)]="form.area"
+      /></label>
+      <datalist id="areas">
+        @for (a of store.state()!.areas; track a) {
+          <option [value]="a"></option>
+        }
+      </datalist>
+      <label>Adresse<input name="address" required maxlength="180" [(ngModel)]="form.address" /></label>
+      <div class="pair">
+        <label
+          >Latitude<input
+            type="number"
+            step="any"
+            name="lat"
+            required
+            min="-90"
+            max="90"
+            [(ngModel)]="form.lat"
+        /></label>
+        <label
+          >Longitude<input
+            type="number"
+            step="any"
+            name="lon"
+            required
+            min="-180"
+            max="180"
+            [(ngModel)]="form.lon"
+        /></label>
+      </div>
+      <button class="link" type="button" (click)="gps()">Utiliser ma position GPS</button>
+      <div class="pair">
+        <label
+          >Format<select name="size" [ngModel]="form.size" (ngModelChange)="form.size = +$event">
+            @for (n of sizes; track n) {
+              <option [value]="n">{{ n }} × {{ n }}</option>
+            }
+          </select></label
+        >
+        <label
+          >DT / heure<input
+            required
+            type="number"
+            min="1"
+            max="10000"
+            name="price"
+            [(ngModel)]="form.price"
+        /></label>
+      </div>
+      <div class="pair">
+        <label
+          >Ouverture<select name="opens" [ngModel]="form.opens" (ngModelChange)="form.opens = +$event">
+            @for (n of hours; track n) {
+              @if (n <= 1380) {
+                <option [value]="n">{{ time(n) }}</option>
+              }
+            }
+          </select></label
+        >
+        <label
+          >Fermeture<select
+            name="closes"
+            [ngModel]="form.closes"
+            (ngModelChange)="form.closes = +$event"
+          >
+            @for (n of hours; track n) {
+              @if (n >= 60) {
+                <option [value]="n">{{ time(n) }}</option>
+              }
+            }
+          </select></label
+        >
+      </div>
+      <label
+        >Illustration<select name="photo" [(ngModel)]="form.photo">
+          <option value="sea">Bord de mer</option>
+          <option value="night">Nocturne</option>
+          <option value="sunset">Coucher de soleil</option>
+        </select></label
+      >
+      <small
+        >Horaires quotidiens. Création et changement du lieu, du nom ou du format soumis à
+        validation.</small
+      >
+      <button class="primary" [disabled]="busy()">Enregistrer</button>
+    </form>
+  </tk-modal>
+}
+@if (blocked(); as p) {
+  <tk-modal heading="Bloquer un créneau" (dismiss)="blocked.set(null)">
+    <h3>{{ p.name }}</h3>
+    <form id="block" class="stack" (ngSubmit)="hold(p)" ngNativeValidate>
+      <label
+        >Date<input
+          required
+          type="date"
+          name="day"
+          [min]="store.state()!.now.day"
+          [max]="store.state()!.now.maxDay"
+          [(ngModel)]="slot.day"
+      /></label>
+      <div class="pair">
+        <label
+          >Heure<select name="start" [ngModel]="slot.start" (ngModelChange)="slot.start = +$event">
+            @for (n of hours; track n) {
+              @if (n >= p.opens && n <= p.closes - 60) {
+                <option [value]="n">{{ time(n) }}</option>
+              }
+            }
+          </select></label
+        >
+        <label
+          >Durée<select
+            name="duration"
+            [ngModel]="slot.duration"
+            (ngModelChange)="slot.duration = +$event"
+          >
+            @for (n of durations; track n) {
+              <option [value]="n">{{ n }} min</option>
+            }
+          </select></label
+        >
+      </div>
+      <button class="primary">Bloquer</button>
+    </form>
+  </tk-modal>
+}

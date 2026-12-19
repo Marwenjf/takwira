@@ -1,0 +1,35 @@
+<section class="wrap dashboard">
+  <h2>Utilisateurs</h2>
+  <div class="grid">
+    @for (user of list(); track user.id) {
+      <article class="details stack">
+        <div class="row">
+          <h3>{{ user.name }}</h3>
+          <span class="status">{{ roles[user.role] }}</span>
+        </div>
+        <p>{{ user.email }}</p>
+        @if (user.role !== 'admin') {
+          <button
+            class="outline"
+            data-action="access"
+            [attr.data-id]="user.id"
+            (click)="store.error.set(''); selected.set(user)"
+          >
+            {{ user.active ? 'Suspendre' : 'Réactiver' }}
+          </button>
+        }
+      </article>
+    }
+  </div>
+</section>
+@if (selected(); as user) {
+  <tk-modal
+    [heading]="(user.active ? 'Suspendre ' : 'Réactiver ') + user.name + ' ?'"
+    (dismiss)="selected.set(null)"
+  >
+    <p>Les réservations existantes sont conservées.</p>
+    <button class="primary" data-action="confirm-access" [attr.data-id]="user.id" (click)="toggle(user)">
+      Confirmer
+    </button>
+  </tk-modal>
+}
