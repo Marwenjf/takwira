@@ -1,9 +1,11 @@
 {
   "name": "takwira-web",
   "private": true,
+  "type": "module",
   "version": "2.0.0",
   "scripts": {
     "start": "ng serve --proxy-config proxy.json",
+    "test": "node --experimental-strip-types --test core/*.test.mjs",
     "build": "ng build",
     "check": "ng build --configuration development"
   },

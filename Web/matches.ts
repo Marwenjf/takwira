@@ -1,18 +1,17 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Api } from './api.service';
+import { MatchApi } from './core/match.api';
 import { SessionStore } from './session.service';
 import { MatchInbox } from './match-inbox.service';
 import { Invitation, Preferences } from './models';
-import { Address, Icon, Modal, time, date, sizes } from './shared';
+import { time, date, sizes } from './shared';
 
 @Component({
   selector: 'tk-matches',
   templateUrl: './matches.html',
-  imports: [Address, Icon, Modal, FormsModule],
+  standalone: false,
 })
-export class Matches {
-  private readonly api = inject(Api);
+export class MatchesComponent {
+  private readonly api = inject(MatchApi);
   readonly inbox = inject(MatchInbox);
   readonly store = inject(SessionStore);
   readonly prefs = signal<Preferences | null>(null);

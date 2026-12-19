@@ -1,21 +1,20 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Api } from './api.service';
+import { AccountApi } from './core/account.api';
 import { SessionStore } from './session.service';
-import { Modal, roles } from './shared';
+import { roles } from './shared';
 
 @Component({
   selector: 'tk-account',
-  imports: [FormsModule, Modal],
+  standalone: false,
   templateUrl: './account.html',
 })
-export class AccountPanel {
+export class AccountComponent {
   readonly store = inject(SessionStore);
-  private readonly api = inject(Api);
+  private readonly api = inject(AccountApi);
   readonly roles = roles;
   readonly busy = signal(false);
   home = this.store.user()?.home ?? '';
-  role = 'player';
+  role: 'player' | 'owner' = 'player';
   email = '';
   name = '';
   password = '';
@@ -25,18 +24,18 @@ export class AccountPanel {
     if (this.busy()) return;
     this.busy.set(true);
     await this.store.run(async () => {
-      if (demo) await this.api.authenticate('demo/' + demo);
+      if (demo) await this.api.demo(demo);
       else if (this.store.accountPanel() === 'profile') await this.api.home(this.home);
       else if (this.store.accountPanel() === 'register') {
         if (this.password !== this.confirm) throw new Error('Les mots de passe ne correspondent pas.');
-        await this.api.authenticate('register', {
+        await this.api.register({
           name: this.name,
           email: this.email,
           password: this.password,
           role: this.role,
           home: this.home,
         });
-      } else await this.api.authenticate('login', { email: this.email, password: this.password });
+      } else await this.api.login(this.email, this.password);
       await this.store.changed();
     });
     this.busy.set(false);

@@ -1,16 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
-import { Api } from './api.service';
+import { UsersApi } from './core/users.api';
 import { Account } from './models';
 import { SessionStore } from './session.service';
-import { Modal, roles } from './shared';
+import { roles } from './shared';
 
 @Component({
   selector: 'tk-users',
-  imports: [Modal],
+  standalone: false,
   templateUrl: './users.html',
 })
-export class Users {
-  private api = inject(Api);
+export class UsersComponent {
+  private api = inject(UsersApi);
   readonly store = inject(SessionStore);
   readonly roles = roles;
   readonly list = signal<Account[]>([]);

@@ -1,17 +1,21 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RefreshService } from './core/refresh.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { groupBookings } from './core/schedule-groups';
+import { MatchApi } from './core/match.api';
+import { Component, inject, signal } from '@angular/core';
 import { Booking } from './models';
-import { Api } from './api.service';
+import { BookingApi } from './core/booking.api';
 import { SessionStore } from './session.service';
-import { Address, Icon, Modal, time, date } from './shared';
+import { time, date } from './shared';
 
 @Component({
   selector: 'tk-schedule',
-  imports: [Address, Icon, Modal, RouterLink],
+  standalone: false,
   templateUrl: './schedule.html',
 })
-export class Schedule {
-  private api = inject(Api);
+export class ScheduleComponent {
+  private api = inject(BookingApi);
+  private readonly match = inject(MatchApi);
   readonly store = inject(SessionStore);
   readonly request = signal<Booking | null>(null);
   readonly busy = signal(false);
@@ -26,25 +30,18 @@ export class Schedule {
   constructor() {
     void this.store.run(() => this.refresh());
     if (this.store.player()) {
-      const timer = setInterval(() => {
-        if (!document.hidden && !document.querySelector('dialog[open]')) {
-          void this.store.run(() => this.refresh());
-        }
-      }, 12000);
-      inject(DestroyRef).onDestroy(() => clearInterval(timer));
+      const refresh = inject(RefreshService);
+      refresh.ticks.pipe(takeUntilDestroyed()).subscribe(() => {
+        if (!refresh.dialogOpen) void this.store.run(() => this.refresh());
+      });
     }
   }
 
   async refresh() {
     const revision = ++this.revision;
-    const [items, { now }] = await Promise.all([this.api.bookings(), this.api.session()]);
+    const [items, now] = await Promise.all([this.api.bookings(), this.store.currentTime()]);
     if (revision !== this.revision) return;
-    const upcoming = (b: Booking) =>
-      !b.canceled && (b.day > now.day || (b.day === now.day && b.start > now.minutes));
-    this.groups.set([
-      { future: true, entries: items.filter(upcoming) },
-      { future: false, entries: items.filter((b) => !upcoming(b)).reverse() },
-    ]);
+    this.groups.set(groupBookings(items, now));
   }
 
   manage(b: Booking) {
@@ -59,10 +56,10 @@ export class Schedule {
     this.busy.set(true);
     await this.store.run(async () => {
       if (b.needed) {
-        await this.api.closeRequest(b.id);
+        await this.match.closeRequest(b.id);
         this.store.notify('Recherche terminée');
       } else {
-        const count = await this.api.recruit(b.id, this.needed());
+        const count = await this.match.recruit(b.id, this.needed());
         this.store.notify(count + (count === 1 ? ' joueur averti' : ' joueurs avertis'));
       }
       this.request.set(null);

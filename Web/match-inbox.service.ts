@@ -1,11 +1,13 @@
+import { RefreshService } from './core/refresh.service';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
-import { Api } from './api.service';
+import { MatchApi } from './core/match.api';
 import { Invitation } from './models';
 import { SessionStore } from './session.service';
 
 @Injectable({ providedIn: 'root' })
 export class MatchInbox {
-  private readonly api = inject(Api);
+  private readonly refreshService = inject(RefreshService);
+  private readonly api = inject(MatchApi);
   private readonly store = inject(SessionStore);
   readonly items = signal<Invitation[]>([]);
   readonly unavailable = signal(false);
@@ -19,16 +21,9 @@ export class MatchInbox {
       this.unavailable.set(false);
       ++this.revision;
       if (user?.role !== 'player') return;
-      const refresh = () => {
-        if (!document.hidden) void this.refresh();
-      };
-      untracked(refresh);
-      const timer = setInterval(refresh, 12000);
-      document.addEventListener('visibilitychange', refresh);
-      cleanup(() => {
-        clearInterval(timer);
-        document.removeEventListener('visibilitychange', refresh);
-      });
+      untracked(() => void this.refresh());
+      const subscription = this.refreshService.ticks.subscribe(() => void this.refresh());
+      cleanup(() => subscription.unsubscribe());
     });
   }
 
@@ -40,7 +35,7 @@ export class MatchInbox {
       const before = this.unread();
       this.items.set(items);
       this.unavailable.set(false);
-      if (this.unread() > before && !document.querySelector('dialog[open]')) {
+      if (this.unread() > before && !this.refreshService.dialogOpen) {
         this.store.notify(items.some(i => i.canceled && i.unread) ? 'Match annulé' : 'Nouvelle invitation à jouer');
       }
     } catch {

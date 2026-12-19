@@ -83,49 +83,13 @@
         </div>
         <div class="grid">
           @for (item of list; track item.pitch.id) {
-            @let p = item.pitch;
-            <article>
-              <div class="photo">
-                <img [src]="'/' + p.photo + '.webp'" alt="" />
-                <span class="badge"><tk-icon name="pitch" />@if (!filter.size && p.formats.length > 1) {
-                  {{ p.formats.length }} formats
-                } @else {
-                  {{ filter.size || p.size }} × {{ filter.size || p.size }}
-                }</span>
-                <button
-                  class="round heart"
-                  data-action="favorite"
-                  [attr.data-id]="p.id"
-                  (click)="favorite(item)"
-                  [attr.aria-pressed]="item.favorite"
-                  [attr.aria-label]="'Favori ' + p.name"
-                >
-                  <tk-icon name="heart" />
-                </button>
-              </div>
-              <div class="details">
-                <h3>{{ p.name }}</h3>
-                <p>
-                  <tk-icon name="pin" />{{ p.area }}
-                  @if (item.distance !== null) {
-                    · {{ item.distance.toFixed(1).replace('.', ',') }} km
-                  }
-                </p>
-                <div class="row price">
-                  <div>
-                    <strong>{{ item.total }} DT</strong> <small>/ {{ slot.duration }} min</small>
-                  </div>
-                  <button
-                    class="soft"
-                    data-action="reserve"
-                    [attr.data-id]="p.id"
-                    (click)="reserve(item)"
-                  >
-                    Réserver<tk-icon name="arrow" />
-                  </button>
-                </div>
-              </div>
-            </article>
+            <tk-offer-card
+              [offer]="item"
+              [size]="filter.size"
+              [duration]="slot.duration"
+              (favorite)="favorite($event)"
+              (reserve)="reserve($event)"
+            />
           }
         </div>
         @if (!list.length) {

@@ -1,0 +1,8 @@
+<tk-header />
+<main><router-outlet /></main>
+@if (store.accountPanel()) {
+  <tk-account />
+}
+@if (store.notice()) {
+  <div id="toast" role="status">{{ store.notice() }}</div>
+}

@@ -1,12 +1,14 @@
+import { RefreshService } from './core/refresh.service';
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Api } from './api.service';
+import { AccountApi } from './core/account.api';
 import { Session, Slot } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class SessionStore {
-  private api = inject(Api);
+  private readonly refresh = inject(RefreshService);
+  private readonly api = inject(AccountApi);
   private router = inject(Router);
   readonly state = signal<Session | null>(null);
   readonly user = computed(() => this.state()?.me);
@@ -20,6 +22,10 @@ export class SessionStore {
 
   async load() {
     this.state.set(await this.api.session());
+  }
+
+  async currentTime() {
+    return (await this.api.session()).now;
   }
 
   defaultSlot(): Slot {
@@ -79,7 +85,7 @@ export class SessionStore {
           : err instanceof Error
             ? err.message
             : 'Une erreur est survenue.';
-      if (document.querySelector('dialog[open]') || this.accountPanel()) this.error.set(message);
+      if (this.refresh.dialogOpen || this.accountPanel()) this.error.set(message);
       else this.notify(message);
     }
   }
