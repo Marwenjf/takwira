@@ -22,7 +22,9 @@ public sealed class BookingService(ICatalog catalog, ICalendar calendar, IUnitOf
         Require(slot.Start >= pitch.Opens && slot.End <= pitch.Closes, "Terrain fermé.", Failure.Conflict);
         var total = block ? 0 : slot.Cost(pitch.Price);
         Require(total == request.Total, "Tarif modifié. Actualise la recherche.", Failure.Conflict);
-        var id = calendar.Reserve(block ? null : actor.Id, pitch.Id, slot, total);
+        var size = request.Size ?? pitch.Size;
+        Require(pitch.Formats!.Contains(size), "Ce terrain ne propose pas ce format.");
+        var id = calendar.Reserve(block ? null : actor.Id, pitch.Id, slot, total, size);
         return new Receipt(id, total);
     });
 

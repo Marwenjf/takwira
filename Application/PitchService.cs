@@ -15,7 +15,7 @@ public sealed class PitchService(ICatalog catalog, ICalendar calendar, IUnitOfWo
     {
         actor.Authorize(Roles.Owner);
         var pitch = input.Normalize() with { Owner = actor.Id, Id = id, Approved = false, Visible = true };
-        if (id == 0) return catalog.Save(pitch);
+        if (id == 0) return unit.Write(() => catalog.Save(pitch));
 
         return unit.Write(() =>
         {

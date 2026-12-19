@@ -6,11 +6,15 @@ public sealed record Registration(string Email, string Password, string Name, st
 public sealed record Login(string Email, string Password);
 public sealed record Search(Slot Slot, string? Area, Point? Gps, int Radius);
 public sealed record Offer(Pitch Pitch, decimal Total, double? Distance, bool Favorite);
-public sealed record Reservation(long PitchId, Slot Slot, decimal Total);
+public sealed record Reservation(long PitchId, Slot Slot, decimal Total, int? Size = null);
 public sealed record Receipt(long Id, decimal Total);
 public sealed record Booking
 {
     public long Id { get; init; }
+    public int Size { get; init; }
+    public int Needed { get; init; }
+    public bool Closed { get; init; }
+    public string[] Teammates { get; init; } = [];
     public long? Player { get; init; }
     public long Owner { get; init; }
     public long Pitch { get; init; }
@@ -63,7 +67,7 @@ public interface ICalendar
     IReadOnlyList<Booking> List(Account actor);
     Booking Get(long id);
     bool HasIncompatibleBookings(Pitch next, bool moved, MatchClock now);
-    long Reserve(long? player, long pitch, Slot slot, decimal total);
+    long Reserve(long? player, long pitch, Slot slot, decimal total, int size);
     void Cancel(long id);
 }
 
